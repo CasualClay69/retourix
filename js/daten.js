@@ -5,9 +5,10 @@
 //  Nichts wird ins Internet geschickt. Sicherung: Einstellungen → Daten speichern / laden.
 // =====================================================
 
-const VERSION = "4.6";
+const VERSION = "4.7";
 // Versions-Verlauf (Klick auf die Version im Kopf) – neueste zuerst, bei jeder neuen Version oben ergänzen
 const VERLAUF = [
+  ["4.7", "E-Mail-Adresse, Betreff und Text einzeln kopieren (statt „E-Mail in Outlook öffnen“)"],
   ["4.6", "Klick auf die Version zeigt den Versions-Verlauf"],
   ["4.5", "Retouren-Betreff ohne Kundennummer"],
   ["4.4", "Ablauf der Retoure je Lieferant"],

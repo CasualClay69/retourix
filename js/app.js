@@ -245,7 +245,6 @@ function portalAngaben(r) {
   z.push(["Pakete / Gewicht", `${r.pakete || 1} Paket(e)${r.gewicht ? `, ca. ${r.gewicht} kg` : ""}`]);
   return z.filter(([, w]) => w);
 }
-const mailtoLink = m => `mailto:${encodeURIComponent(m.an).replace(/%40/g, "@").replace(/%2C/g, ",")}?${[m.cc && `cc=${encodeURIComponent(m.cc)}`, `subject=${encodeURIComponent(m.betreff)}`, `body=${encodeURIComponent(m.text.replace(/\r?\n/g, "\r\n"))}`].filter(Boolean).join("&")}`;
 async function kopiere(text, was) {
   try { await navigator.clipboard.writeText(text); meldung(`📋 ${was} kopiert`); } catch (e) { meldung("Kopieren ging nicht – markiere den Text in der Vorschau.", "fehler"); }
 }
@@ -269,8 +268,8 @@ function schrittInhalt(id, r, m) {
           ${l.portalKennwort ? `<span>🔑 <b id="kwAnzeige">••••••••</b> <button type="button" class="knopf klein" id="kwAnsehen" title="Kennwort zeigen">👁️</button><button type="button" class="knopf klein" id="kwKopieren" title="Kennwort kopieren">📋</button></span>` : ""}</div>` : ""}
         <div class="zeile"><label>Vorgangsnr. im Portal <input id="portalNr" value="${esc(r.portalNr || "")}" placeholder="falls das Portal eine vergibt"></label><button type="button" class="knopf klein" id="portalNrSpeichern">💾</button></div>
         ${markieren}` };
-      return { titel: "Beim Lieferanten melden", html: `${m.an ? `<div class="knoepfe"><a class="knopf haupt" id="mailOutlook" href="${esc(mailtoLink(m))}">✉️ E-Mail in Outlook öffnen</a><button type="button" class="knopf" id="mailKopieren">📋 Text kopieren</button></div>
-        <small>An: ${esc(m.an)} · Fotos hängst du in Outlook an.</small>` : `<small class="warn">⚠️ Beim Lieferanten ist keine E-Mail-Adresse eingetragen.</small>`}
+      return { titel: "Beim Lieferanten melden", html: `<div class="knoepfe">${m.an ? `<button type="button" class="knopf" id="adresseKopieren">📋 E-Mail-Adresse kopieren</button>` : ""}<button type="button" class="knopf" id="betreffKopieren">📋 Betreff kopieren</button><button type="button" class="knopf" id="textKopieren">📋 Text kopieren</button></div>
+        ${m.an ? `<small>An: ${esc(m.an)}</small>` : `<small class="warn">⚠️ Beim Lieferanten ist keine E-Mail-Adresse eingetragen.</small>`}
         ${markieren}` };
     }
     case "abholung": return { titel: "Abholung vorbereiten", html: `<div class="zeile"><label>Auftragsnr. des Lieferanten <input id="auftragsNr" value="${esc(r.auftragsNr || "")}" placeholder="z. B. RMA-12345" autocomplete="off"></label><button type="button" class="knopf klein" id="auftragsNrSpeichern">💾 Speichern</button></div><div class="zeile"><label>Abholtermin <input type="date" id="abholtermin" value="${esc(r.abholtermin || "")}"></label><button type="button" class="knopf klein" id="terminSpeichern">📅 Termin eintragen</button></div>` };
@@ -325,7 +324,7 @@ function zeichneDetail() {
         <span class="knoepfe"><button type="button" class="knopf klein" data-dokauf="${a.id}">👁️ Öffnen</button><button type="button" class="knopf klein" data-dokladen="${a.id}">⬇️ Herunterladen</button>
         <button type="button" class="knopf klein gefahr" data-dokweg="${a.id}" aria-label="${esc(a.name)} löschen">🗑️</button></span></li>`).join("")}</ul>` : `<p class="leerKlein">Noch keine Dokumente.</p>`}
       <label class="knopf"><input type="file" id="dokNeu" accept="application/pdf,.pdf" multiple hidden>➕ PDF hinzufügen</label>
-      <small class="dokHinweis">Die PDFs bleiben auf diesem Gerät. Zum Anhängen an die Outlook-Mail: herunterladen und in die Mail ziehen.</small></section>
+      <small class="dokHinweis">Die PDFs bleiben auf diesem Gerät. Zum Anhängen an die E-Mail: herunterladen und in die Mail ziehen.</small></section>
     ${istPortal(l) ? `<section class="karte"><h3>🌐 Angaben für das Portal</h3><p class="leerKlein">Einzeln kopieren und im Portal in die passenden Felder einfügen.</p>
       <table class="portalTab">${portalAngaben(r).map(([k, w], i) => `<tr><th>${esc(k)}</th><td>${zeilen(w)}</td><td><button type="button" class="knopf klein" data-kopier="${i}" title="Kopieren">📋</button></td></tr>`).join("")}</table></section>`
     : `<section class="karte"><h3>✉️ Vorschau der E-Mail an den Lieferanten</h3><p><b>Betreff:</b> ${esc(m.betreff)}</p><pre class="mailVorschau">${esc(m.text)}</pre></section>`}
@@ -333,8 +332,9 @@ function zeichneDetail() {
       <button type="button" class="knopf gefahr klein" id="loeschen">🗑️ Löschen</button></section>`;
   $("zurueck").addEventListener("click", () => zeige("uebersicht"));
   $("bearbeiten").addEventListener("click", () => zeige("bearbeiten", r.id));
-  $("mailOutlook")?.addEventListener("click", () => { if (r.status === "neu") { setzeStatus(r, "gemeldet", "E-Mail geöffnet"); setTimeout(zeichneDetail, 300); } });
-  $("mailKopieren")?.addEventListener("click", () => kopiere(`${m.betreff}\n\n${m.text}`, "Betreff und Text"));
+  $("adresseKopieren")?.addEventListener("click", () => kopiere(m.an, "E-Mail-Adresse"));
+  $("betreffKopieren")?.addEventListener("click", () => kopiere(m.betreff, "Betreff"));
+  $("textKopieren")?.addEventListener("click", () => kopiere(m.text, "Text der E-Mail"));
   const angaben = portalAngaben(r);
   if (l) {
     $("benutzerKopieren")?.addEventListener("click", () => kopiere(l.portalBenutzer, "Benutzer"));
