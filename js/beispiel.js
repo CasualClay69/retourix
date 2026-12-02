@@ -13,7 +13,8 @@ function ladeBeispieldaten() {
 
   const L = [
     { id: "bsp-l1", name: "Beispiel Werkzeug GmbH", kundennummer: "KD-100234", email: "reklamation@example.com", cc: "", ansprechpartner: "Frau Schmidt", abholhinweis: "" },
-    { id: "bsp-l2", name: "Muster Gartengeräte AG", kundennummer: "40-77812", email: "service@example.org", cc: "", ansprechpartner: "Herr Weber", abholhinweis: "Abholung durch Spedition, nur Di und Do" },
+    { id: "bsp-l2", name: "Muster Gartengeräte AG", kundennummer: "40-77812", email: "service@example.org", cc: "", ansprechpartner: "Herr Weber", abholhinweis: "Abholung durch Spedition, nur Di und Do",
+      ablauf: "1. Per Mail melden, Fotos vom Schaden mitschicken\n2. Herr Weber schickt eine RMA-Nummer\n3. RMA-Nummer außen aufs Paket schreiben\n4. Abholung durch Spedition (Di/Do)\n5. Gutschrift ca. 2–3 Wochen nach Eingang" },
     { id: "bsp-l3", name: "Demo Farben & Lacke KG", kundennummer: "FL-5531", email: "retoure@example.net", cc: "", ansprechpartner: "", abholhinweis: "" },
   ];
   const verlauf = (...schritte) => schritte.map(([n, text]) => ({ zeit: tag(n), text }));

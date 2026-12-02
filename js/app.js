@@ -122,6 +122,7 @@ function zeichneFormular(id) {
     <form id="form" class="formular">
       <label>Datum<input type="date" name="datum" value="${esc(r?.datum || heute())}" required></label>
       <label>Lieferant<select name="lieferant" required>${stand.lieferanten.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => `<option value="${l.id}" ${r?.lieferant === l.id ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>
+      <div class="breit" id="ablaufHinweis"></div>
       ${rep ? `<label>Reparaturnummer<span class="repNrZeile"><input name="reparaturnummer" id="repNr" value="${esc(r?.reparaturnummer)}" placeholder="3681-xxxxxx-xxxx-xx" inputmode="numeric" autocomplete="off" maxlength="19" required><button type="button" class="knopf" id="repNrErzeugen" title="Neue Reparaturnummer erzeugen">🎲 Erzeugen</button></span></label>
         <fieldset class="breit kundeBox"><legend>👤 Kunde <small>(bleibt intern)</small></legend>
           <label>Name<input name="kunde" value="${esc(r?.kunde)}" required></label>
@@ -147,6 +148,8 @@ function zeichneFormular(id) {
       <div class="breit knoepfe"><button type="submit" class="knopf haupt">💾 Speichern</button><button type="button" class="knopf" id="abbrechen">Abbrechen</button></div>
     </form>`;
   for (const b of document.querySelectorAll("[data-neuart]")) b.addEventListener("click", () => { neueArt = b.dataset.neuart; zeichneFormular(null); });
+  const zeigeAblauf = () => { $("ablaufHinweis").innerHTML = ablaufBox(lieferant($("form").lieferant.value), false); };
+  $("form").lieferant.addEventListener("change", zeigeAblauf); zeigeAblauf();
   const pos = $("positionen");
   $("plusPosition")?.addEventListener("click", () => { pos.insertAdjacentHTML("beforeend", positionZeile()); });
   // Reparaturnummer beim Tippen automatisch gliedern: 3681-xxxxxx-xxxx-xx
@@ -311,7 +314,7 @@ function zeichneDetail() {
         ${r.abholtermin ? `<dt>Abholtermin</dt><dd><b>${datumDe(r.abholtermin)}</b></dd>` : ""}${r.gutschrift ? `<dt>Gutschrift</dt><dd>${esc(r.gutschrift)}</dd>` : ""}</dl>
         ${rep ? "" : `<table class="tabelle klein"><thead><tr><th>Fawis</th><th>Bezeichnung</th><th>Menge</th><th>Art.-Nr. Lieferant</th><th>EAN</th></tr></thead><tbody>${(r.positionen || []).map(p => `<tr><td>${esc(p.artikelnummer)}</td><td>${esc(p.bezeichnung)}</td><td>${esc(p.menge)}</td><td>${esc(p.lieferantNr || "–")}</td><td>${esc(p.ean || "–")}</td></tr>`).join("")}</tbody></table>`}
         <p class="fehlerText"><b>Fehler:</b> ${zeilen(r.fehler)}</p>${r.notiz ? `<p class="notiz">📝 ${zeilen(r.notiz)}</p>` : ""}</section>
-      <section class="karte"><h3>⚡ Nächste Schritte</h3>${schritte}
+      <section class="karte"><h3>⚡ Nächste Schritte</h3>${ablaufBox(l)}${schritte}
         <div class="knoepfe unten">${!FERTIG.includes(r.status) ? `<button type="button" class="knopf" data-status="${rep ? "ausgegeben" : "erledigt"}">✅ ${rep ? "Abgeschlossen" : "Erledigt"}</button>` : ""}${r.status !== "abgelehnt" ? `<button type="button" class="knopf gefahr" data-status="abgelehnt">⛔ Abgelehnt</button>` : ""}
           <select id="statusWahl"><option value="">Status direkt setzen …</option>${STATUS.filter(x => ablauf.includes(x.id) || ["abgelehnt", "erledigt"].includes(x.id)).map(x => `<option value="${x.id}">${x.icon} ${x.name}</option>`).join("")}</select></div>
       </section>
@@ -381,6 +384,9 @@ function zeichneDetail() {
   });
 }
 
+// Notiz „So läuft die Retoure ab“ des Lieferanten als aufklappbare Box
+const ablaufBox = (l, offen = true) => l?.ablauf ? `<details class="ablaufBox"${offen ? " open" : ""}><summary>📝 So läuft's bei ${esc(l.name)}</summary><div>${zeilen(l.ablauf)}</div></details>` : "";
+
 // ===================== LIEFERANTEN =====================
 function zeichneLieferanten() {
   const l = bearbeiteLieferant === "neu" ? {} : bearbeiteLieferant ? lieferant(bearbeiteLieferant) : null;
@@ -401,6 +407,7 @@ function zeichneLieferanten() {
       <small class="nurPortal breit warn">🔒 Benutzer und Kennwort werden unverschlüsselt auf diesem Gerät gespeichert und stehen auch in der Sicherungsdatei. Gib das Gerät und Sicherungen nicht weiter.</small>
       <label>Ansprechpartner<input name="ansprechpartner" value="${esc(l.ansprechpartner)}" placeholder="z. B. Frau Müller"></label>
       <label><span>Abholhinweis <small>(statt Standard)</small></span><input name="abholhinweis" value="${esc(l.abholhinweis)}" placeholder="z. B. Abholung nur Di/Do durch Spedition XY"></label>
+      <label class="breit"><span>📝 So läuft die Retoure bei diesem Lieferanten ab <small>(eigene Notizen, Schritt für Schritt)</small></span><textarea name="ablauf" rows="6" placeholder="z. B.&#10;1. Retoure per Mail anmelden (mit Bon-Kopie)&#10;2. …&#10;3. …">${esc(l.ablauf)}</textarea></label>
       <details class="breit nurEmail" open><summary><b>📦 Vorlage für Retouren</b></summary>
         <label>Betreff<input name="betreff" value="${esc(l.betreff || STANDARD_BETREFF)}"></label>
         <label>Text<textarea name="vorlage" rows="12">${esc(l.vorlage || STANDARD_TEXT)}</textarea></label></details>
@@ -412,7 +419,7 @@ function zeichneLieferanten() {
         <button type="button" class="knopf nurEmail" id="lStandard">↺ Standard-Vorlagen</button>${l.id ? `<button type="button" class="knopf gefahr" id="lLoeschen">🗑️ Löschen</button>` : ""}</div>
     </form>` : ""}
     ${stand.lieferanten.length ? `<table class="tabelle"><thead><tr><th>Name</th><th>Meldeweg</th><th>Kd.-Nr.</th><th>Vorgänge</th><th></th></tr></thead><tbody>
-      ${stand.lieferanten.slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<tr><td><b>${esc(x.name)}</b>${x.ansprechpartner ? `<br><small>${esc(x.ansprechpartner)}</small>` : ""}</td><td>${istPortal(x) ? `🌐 ${esc(x.portalUrl || "Portal")}` : `✉️ ${esc(x.email || "–")}`}</td><td>${esc(x.kundennummer || "–")}</td>
+      ${stand.lieferanten.slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => `<tr><td><b>${esc(x.name)}</b>${x.ablauf ? ` <span class="klammer" title="${esc(x.ablauf)}">📝</span>` : ""}${x.ansprechpartner ? `<br><small>${esc(x.ansprechpartner)}</small>` : ""}</td><td>${istPortal(x) ? `🌐 ${esc(x.portalUrl || "Portal")}` : `✉️ ${esc(x.email || "–")}`}</td><td>${esc(x.kundennummer || "–")}</td>
         <td>${anzahl(x.id)}${offen(x.id) ? ` <small>(${offen(x.id)} offen)</small>` : ""}</td><td><button type="button" class="knopf klein" data-lbearb="${x.id}">✏️</button></td></tr>`).join("")}</tbody></table>`
       : !l ? `<p class="leer">Noch keine Lieferanten angelegt.</p>` : ""}`;
   beschrifteTabellen();
