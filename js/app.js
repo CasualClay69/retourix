@@ -486,7 +486,7 @@ function zeichneEinstellungen() {
   const e = stand.einstellungen, alt = alteVorgaenge(), altDok = alt.reduce((n, r) => n + (r.anhaenge?.length || 0), 0);
   $("inhalt").innerHTML = `<h2>⚙️ Einstellungen</h2>
     <form id="eForm" class="formular karte">
-      <label class="breit">Abholzeiten / Hinweis (Standard)<input name="abholhinweis" value="${esc(e.abholhinweis)}" placeholder="z. B. Abholung Mo–Fr 7–15 Uhr an Tor 3"></label>
+      <label class="breit">Abholzeiten / Hinweis (Standard)<input name="abholhinweis" value="${esc(e.abholhinweis)}" placeholder="z. B. Abholung Mo–Fr 8–15 Uhr"></label>
       <label class="breit"><span>Online-Shop für den Knopf „Anzeigen“ neben der Fawis <small>(Adresse)</small></span><input name="artikelLink" value="${esc(e.artikelLink)}" placeholder="z. B. mein-shop.de" autocomplete="off"></label>
       <label>Erinnern, wenn der Lieferant nach … Tagen nicht antwortet<input name="erinnerungTage" type="number" min="1" value="${esc(e.erinnerungTage)}"></label>
       <label>Erinnern, wenn eine Reparatur länger als … Tage dauert<input name="reparaturTage" type="number" min="1" value="${esc(e.reparaturTage)}"></label>

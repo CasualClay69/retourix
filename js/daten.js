@@ -5,9 +5,10 @@
 //  Nichts wird ins Internet geschickt. Sicherung: Einstellungen → Daten speichern / laden.
 // =====================================================
 
-const VERSION = "5.1";
+const VERSION = "5.2";
 // Versions-Verlauf (Klick auf die Version im Kopf) – neueste zuerst, bei jeder neuen Version oben ergänzen
 const VERLAUF = [
+  ["5.2", "Abholzeit: Mo–Fr 8–15 Uhr"],
   ["5.1", "Kopier-Knöpfe in einer Reihe: rot, nach dem Kopieren grau"],
   ["5.0", "Knopf „Anzeigen“ neben der Fawis öffnet die Artikelseite im Online-Shop"],
   ["4.9", "Versand wählbar: Paket oder Euro-Palette (alle Gewichtsangaben entfernt)"],
@@ -155,6 +156,9 @@ const standAus = d => {
   for (const l of s.lieferanten) if (l.betreff === ALTER_BETREFF) l.betreff = STANDARD_BETREFF;   // gespeicherter alter Standard -> neuer (eigene Betreffe bleiben)
   // gespeicherte Vorlagen: Paket-Angabe -> Paket oder Euro-Palette, Gewicht entfällt (ab 4.9)
   for (const l of s.lieferanten) for (const k of ["vorlage", "vorlageReparatur"]) if (l[k]) l[k] = l[k].replace(/,?[ \t]*(Gesamtgewicht|Gewicht)?:?[ \t]*(ca\.)?[ \t]*\{gewicht\}([ \t]*kg)?/g, "").replace("({pakete} Paket(e))", "({versand})");
+  // Abholzeit umgestellt (ab 5.2) – auch dort, wo sie schon gespeichert ist
+  for (const x of [s.einstellungen, ...s.lieferanten]) if (x.abholhinweis) x.abholhinweis = x.abholhinweis.replace("Mo–Fr 7–15 Uhr an Tor 3", "Mo–Fr 8–15 Uhr");
+  for (const l of s.lieferanten) for (const k of ["vorlage", "vorlageReparatur"]) if (l[k]) l[k] = l[k].replace("Mo–Fr 7–15 Uhr an Tor 3", "Mo–Fr 8–15 Uhr");
   return s;
 };
 function lade() {

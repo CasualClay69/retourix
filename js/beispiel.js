@@ -9,7 +9,7 @@ function ladeBeispieldaten() {
   const tag = n => new Date(Date.now() - n * 86400000).toISOString();
   const d = n => tag(n).slice(0, 10);
   const e = stand.einstellungen;
-  if (!e.abholhinweis) e.abholhinweis = "Abholung Mo–Fr 7–15 Uhr an Tor 3";
+  if (!e.abholhinweis) e.abholhinweis = "Abholung Mo–Fr 8–15 Uhr";
 
   const L = [
     { id: "bsp-l1", name: "Beispiel Werkzeug GmbH", kundennummer: "KD-100234", email: "reklamation@example.com", cc: "", ansprechpartner: "Frau Schmidt", abholhinweis: "" },
