@@ -300,7 +300,7 @@ function schrittInhalt(id, r, m) {
     case "kva": return { titel: "Kostenvoranschlag (falls nötig)", html: `<div class="zeile"><input id="kvaText" placeholder="z. B. 89 € – Motor tauschen" value="${esc(r.kva || "")}"><button type="button" class="knopf klein" data-status="kva">🧾 KVA erhalten</button></div>
         ${r.status === "kva" ? `<div class="zeile"><button type="button" class="knopf klein" id="kvaJa">👍 Kunde stimmt zu</button><button type="button" class="knopf klein gefahr" id="kvaNein">👎 Kunde lehnt ab</button></div>` : ""}
         <small>Kein KVA nötig? Dann einfach den nächsten Schritt nehmen.</small>` };
-    case "zurueck": return { titel: "Zurück im Markt", html: `<button type="button" class="knopf klein" data-status="zurueck">📥 Gerät ist zurück</button>${r.kundeTelefon ? `<small>Kunde anrufen: <a href="tel:${esc(r.kundeTelefon.replace(/[^\d+]/g, ""))}">📞 ${esc(r.kundeTelefon)}</a></small>` : ""}` };
+    case "zurueck": return { titel: "Zurück im Markt", html: `<button type="button" class="knopf klein" data-status="zurueck">📥 Gerät ist zurück</button>` };
     case "ausgegeben": return { titel: "An Kunden ausgegeben", html: `<button type="button" class="knopf klein" data-status="ausgegeben">🤝 Kunde hat das Gerät abgeholt</button>` };
     case "erledigt": return { titel: "Erledigt", html: "" };
     default: return null;

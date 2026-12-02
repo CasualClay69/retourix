@@ -5,9 +5,10 @@
 //  Nichts wird ins Internet geschickt. Sicherung: Einstellungen → Daten speichern / laden.
 // =====================================================
 
-const VERSION = "5.2";
+const VERSION = "5.3";
 // Versions-Verlauf (Klick auf die Version im Kopf) – neueste zuerst, bei jeder neuen Version oben ergänzen
 const VERLAUF = [
+  ["5.3", "Reparatur: „Kunde anrufen“ entfernt"],
   ["5.2", "Abholzeit: Mo–Fr 8–15 Uhr"],
   ["5.1", "Kopier-Knöpfe in einer Reihe: rot, nach dem Kopieren grau"],
   ["5.0", "Knopf „Anzeigen“ neben der Fawis öffnet die Artikelseite im Online-Shop"],
