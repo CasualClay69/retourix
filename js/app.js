@@ -109,7 +109,7 @@ function positionZeile(p = {}) {
   return `<div class="position"><input class="pArtnr" placeholder="Fawis" value="${esc(p.artikelnummer)}" inputmode="numeric" autocomplete="off">
     <input class="pBez" placeholder="Bezeichnung" value="${esc(p.bezeichnung)}"><input class="pMenge" type="number" min="1" step="1" placeholder="Menge" value="${esc(p.menge || 1)}">
     <button type="button" class="weg" title="Zeile entfernen">✕</button>
-    <input class="pLiefNr" placeholder="Artikelnummer Lieferant" value="${esc(p.lieferantNr)}" autocomplete="off"><input class="pEan" placeholder="EAN" value="${esc(p.ean)}" inputmode="numeric" autocomplete="off"></div>`;
+    <input class="pLiefNr" placeholder="Artikelnummer Lieferant" value="${esc(p.lieferantNr)}" autocomplete="off"><input class="pEan" placeholder="EAN" value="${esc(p.ean)}" inputmode="numeric" autocomplete="off"><input class="pGew" type="number" min="0" step="0.01" placeholder="kg je Stück" title="Gewicht je Stück in kg" aria-label="Gewicht je Stück in kg" value="${esc(p.gewicht)}"></div>`;
 }
 function zeichneFormular(id) {
   const r = id ? reklamation(id) : null, art = r ? artVon(r) : neueArt, rep = art === "reparatur";
@@ -135,6 +135,7 @@ function zeichneFormular(id) {
           <label>Fawis<input name="gArtnr" value="${esc(g.artikelnummer)}" inputmode="numeric" autocomplete="off"></label>
           <label><span>Ihre Artikelnummer <small>(Lieferant)</small></span><input name="gLiefNr" value="${esc(g.lieferantNr)}" autocomplete="off"></label>
           <label>EAN<input name="gEan" value="${esc(g.ean)}" inputmode="numeric" autocomplete="off" placeholder="13-stellig"></label>
+          <label>Gewicht (kg)<input type="number" name="gGewicht" min="0" step="0.01" value="${esc(g.gewicht)}"></label>
         </fieldset>`)(r?.positionen?.[0] || {})
         : `<div class="breit"><b>Artikel</b><div id="positionen">${(r?.positionen?.length ? r.positionen : [{}]).map(positionZeile).join("")}</div>
         <button type="button" class="knopf klein" id="plusPosition">+ weiterer Artikel</button></div>`}
@@ -142,8 +143,8 @@ function zeichneFormular(id) {
         <label>Kaufdatum<input type="date" name="kaufdatum" value="${esc(r?.kaufdatum)}"></label>
         <label>Mitgegebenes Zubehör<input name="zubehoer" value="${esc(r?.zubehoer)}" placeholder="z. B. 2 Akkus, Ladegerät, Koffer"></label>` : ""}
       <label class="breit">Fehlerbeschreibung<textarea name="fehler" rows="4" required placeholder="Was ist kaputt / falsch?">${esc(r?.fehler)}</textarea></label>
-      <label>Anzahl Pakete<input type="number" name="pakete" min="1" value="${esc(r?.pakete || 1)}"></label>
-      <label>Gewicht gesamt (kg)<input type="number" name="gewicht" min="0" step="0.1" value="${esc(r?.gewicht || "")}"></label>
+      <label><span>Anzahl Pakete <small id="versandHinweis"></small></span><input type="number" name="pakete" min="1" value="${esc(r?.pakete || 1)}"></label>
+      <label>Gewicht gesamt (kg)<input type="number" name="gewicht" min="0" step="0.01" value="${esc(r?.gewicht || "")}"></label>
       <label class="breit">Interne Notiz <small>(nur für dich)</small><textarea name="notiz" rows="2">${esc(r?.notiz)}</textarea></label>
       <div class="breit knoepfe"><button type="submit" class="knopf haupt">💾 Speichern</button><button type="button" class="knopf" id="abbrechen">Abbrechen</button></div>
     </form>`;
@@ -163,15 +164,29 @@ function zeichneFormular(id) {
     // nach 4, 10 und 14 Ziffern kommt der Strich von selbst (und ein getippter Strich bleibt stehen) – nur beim Löschen nicht
     e.target.value = teile.join("-") + (e.inputType !== "deleteContentBackward" && [4, 10, 14].includes(z.length) ? "-" : "");
   });
-  pos?.addEventListener("click", e => { if (e.target.classList.contains("weg") && pos.children.length > 1) e.target.closest(".position").remove(); });
+  pos?.addEventListener("click", e => { if (e.target.classList.contains("weg") && pos.children.length > 1) { e.target.closest(".position").remove(); rechneGewicht(); } });
+  // Gesamtgewicht = Summe der Artikel (sobald jeder Artikel ein Gewicht hat); bleibt von Hand änderbar
+  const form = $("form");
+  const rechneGewicht = () => {
+    const zeilen = rep ? [[form.gGewicht.value, 1]] : [...pos.querySelectorAll(".position")].filter(z => [...z.querySelectorAll("input:not(.pMenge)")].some(i => i.value.trim()))
+      .map(z => [z.querySelector(".pGew").value, Number(z.querySelector(".pMenge").value) || 1]);
+    if (zeilen.length && zeilen.every(([g]) => Number(g) > 0)) form.gewicht.value = Math.round(zeilen.reduce((s, [g, m]) => s + g * m, 0) * 100) / 100;
+    zeigeVersand();
+  };
+  const zeigeVersand = () => {
+    const palette = istPalette({ gewicht: form.gewicht.value });
+    form.pakete.readOnly = palette; $("versandHinweis").textContent = palette ? `(über ${PALETTE_AB} kg → 1 Euro-Palette)` : "";
+  };
+  form.addEventListener("input", e => { if (e.target === form.gewicht) zeigeVersand(); else if (e.target.matches(".pGew, .pMenge, [name=gGewicht]")) rechneGewicht(); });
+  zeigeVersand();
   $("abbrechen").addEventListener("click", () => (r ? zeige("detail", r.id) : zeige("uebersicht")));
   $("form").addEventListener("submit", e => {
     e.preventDefault();
     const f = new FormData(e.target), w = k => (f.get(k) ?? "").toString().trim();
     const positionen = rep
-      ? [{ bezeichnung: w("gBez"), artikelnummer: w("gArtnr"), lieferantNr: w("gLiefNr"), ean: w("gEan"), menge: 1 }].filter(p => p.bezeichnung || p.artikelnummer || p.lieferantNr || p.ean)
+      ? [{ bezeichnung: w("gBez"), artikelnummer: w("gArtnr"), lieferantNr: w("gLiefNr"), ean: w("gEan"), gewicht: w("gGewicht"), menge: 1 }].filter(p => p.bezeichnung || p.artikelnummer || p.lieferantNr || p.ean)
       : [...pos.querySelectorAll(".position")].map(z => ({ artikelnummer: z.querySelector(".pArtnr").value.trim(), bezeichnung: z.querySelector(".pBez").value.trim(),
-      menge: Number(z.querySelector(".pMenge").value) || 1, lieferantNr: z.querySelector(".pLiefNr").value.trim(), ean: z.querySelector(".pEan").value.trim() }))
+      menge: Number(z.querySelector(".pMenge").value) || 1, lieferantNr: z.querySelector(".pLiefNr").value.trim(), ean: z.querySelector(".pEan").value.trim(), gewicht: z.querySelector(".pGew").value.trim() }))
         .filter(p => p.artikelnummer || p.bezeichnung || p.lieferantNr || p.ean);
     if (!positionen.length) { meldung(`Bitte ${rep ? "das Gerät" : "mindestens einen Artikel"} eintragen.`, "fehler"); return; }
     const daten = { art, datum: w("datum"), lieferant: w("lieferant"), lieferschein: w("lieferschein"), positionen, fehler: w("fehler"),
@@ -201,8 +216,13 @@ function neueReparaturnummer() {
   return frei.length ? frei[Math.floor(Math.random() * frei.length)] : `${basis}-${z(Math.floor(Math.random() * 100))}`;
 }
 
+// Versand: bis 20 kg Paket(e), darüber eine Euro-Palette
+const PALETTE_AB = 20;
+const istPalette = r => Number(r.gewicht) > PALETTE_AB;
+const kg = g => Number(g).toLocaleString("de-DE", { maximumFractionDigits: 2 });
+const versandText = r => { const n = r.pakete || 1; return istPalette(r) ? "1 Euro-Palette" : `${n} Paket${n > 1 ? "e" : ""}`; };
 // „ (Ihre Art.-Nr. X, EAN Y)“ hinter einer Artikelzeile – nur was eingetragen ist
-const zusatzNr = p => { const t = [p.lieferantNr && `Ihre Art.-Nr. ${p.lieferantNr}`, p.ean && `EAN ${p.ean}`].filter(Boolean); return t.length ? ` (${t.join(", ")})` : ""; };
+const zusatzNr = p => { const t = [p.lieferantNr && `Ihre Art.-Nr. ${p.lieferantNr}`, p.ean && `EAN ${p.ean}`, Number(p.gewicht) > 0 && `${kg(p.gewicht)} kg${p.menge > 1 ? " je Stück" : ""}`].filter(Boolean); return t.length ? ` (${t.join(", ")})` : ""; };
 
 // ===================== VORLAGEN & MAIL =====================
 function fuelleVorlage(text, r) {
@@ -212,7 +232,7 @@ function fuelleVorlage(text, r) {
     "{nummer}": r.nummer, "{datum}": datumDe(r.datum), "{kundennummer}": l.kundennummer || "–",
     "{anrede}": /^Frau\s/i.test(ap) ? `Sehr geehrte ${ap}` : /^Herr\s/i.test(ap) ? `Sehr geehrter ${ap}` : "Sehr geehrte Damen und Herren",
     "{positionen}": (r.positionen || []).map(p => `- ${p.menge} × ${p.artikelnummer ? `${p.artikelnummer} ` : ""}${p.bezeichnung}${zusatzNr(p)}`).join("\n"),
-    "{lieferschein}": r.lieferschein || "–", "{retourennummer}": r.retourennummer || r.nummer || "–", "{reparaturnummer}": r.reparaturnummer || "–", "{fehler}": r.fehler || "–", "{pakete}": r.pakete || 1, "{gewicht}": r.gewicht || "–",
+    "{lieferschein}": r.lieferschein || "–", "{retourennummer}": r.retourennummer || r.nummer || "–", "{reparaturnummer}": r.reparaturnummer || "–", "{fehler}": r.fehler || "–", "{pakete}": r.pakete || 1, "{gewicht}": Number(r.gewicht) > 0 ? kg(r.gewicht) : "–", "{versand}": versandText(r),
     "{abholadresse}": "", "{abholhinweis}": l.abholhinweis || e.abholhinweis || "",
     "{name}": "", "{firma}": "", "{telefon}": "", "{email}": "",   // Absender kommt aus der Outlook-Signatur
     "{geraet}": geraet || "–", "{seriennummer}": r.seriennummer || "–", "{kaufdatum}": r.kaufdatum ? datumDe(r.kaufdatum) : "–", "{beleg}": r.beleg || "–",
@@ -242,7 +262,7 @@ function portalAngaben(r) {
     ...(r.positionen || []).map((p, i) => [`Artikel ${(r.positionen.length > 1) ? i + 1 : ""}`.trim(), `${p.menge} × ${p.artikelnummer ? `${p.artikelnummer} ` : ""}${p.bezeichnung}${zusatzNr(p)}`]),
     ["Fehlerbeschreibung", r.fehler],
   ];
-  z.push(["Pakete / Gewicht", `${r.pakete || 1} Paket(e)${r.gewicht ? `, ca. ${r.gewicht} kg` : ""}`]);
+  z.push(["Versand / Gewicht", `${versandText(r)}${Number(r.gewicht) > 0 ? `, ca. ${kg(r.gewicht)} kg` : ""}`]);
   return z.filter(([, w]) => w);
 }
 async function kopiere(text, was) {
@@ -309,9 +329,9 @@ function zeichneDetail() {
         : `<dt>Lieferschein</dt><dd>${esc(r.lieferschein || "–")}</dd>`}
         ${r.auftragsNr ? `<dt>Auftragsnr. Lieferant</dt><dd>${esc(r.auftragsNr)}</dd>` : ""}
         ${r.portalNr ? `<dt>Vorgangsnr. Portal</dt><dd>${esc(r.portalNr)}</dd>` : ""}
-        <dt>Pakete / Gewicht</dt><dd>${esc(r.pakete || 1)} / ${esc(r.gewicht || "–")} kg</dd>
+        <dt>Versand / Gewicht</dt><dd>${versandText(r)} / ${Number(r.gewicht) > 0 ? `${kg(r.gewicht)} kg` : "–"}</dd>
         ${r.abholtermin ? `<dt>Abholtermin</dt><dd><b>${datumDe(r.abholtermin)}</b></dd>` : ""}${r.gutschrift ? `<dt>Gutschrift</dt><dd>${esc(r.gutschrift)}</dd>` : ""}</dl>
-        ${rep ? "" : `<table class="tabelle klein"><thead><tr><th>Fawis</th><th>Bezeichnung</th><th>Menge</th><th>Art.-Nr. Lieferant</th><th>EAN</th></tr></thead><tbody>${(r.positionen || []).map(p => `<tr><td>${esc(p.artikelnummer)}</td><td>${esc(p.bezeichnung)}</td><td>${esc(p.menge)}</td><td>${esc(p.lieferantNr || "–")}</td><td>${esc(p.ean || "–")}</td></tr>`).join("")}</tbody></table>`}
+        ${rep ? "" : `<table class="tabelle klein"><thead><tr><th>Fawis</th><th>Bezeichnung</th><th>Menge</th><th>Art.-Nr. Lieferant</th><th>EAN</th><th>kg/Stück</th></tr></thead><tbody>${(r.positionen || []).map(p => `<tr><td>${esc(p.artikelnummer)}</td><td>${esc(p.bezeichnung)}</td><td>${esc(p.menge)}</td><td>${esc(p.lieferantNr || "–")}</td><td>${esc(p.ean || "–")}</td><td>${Number(p.gewicht) > 0 ? kg(p.gewicht) : "–"}</td></tr>`).join("")}</tbody></table>`}
         <p class="fehlerText"><b>Fehler:</b> ${zeilen(r.fehler)}</p>${r.notiz ? `<p class="notiz">📝 ${zeilen(r.notiz)}</p>` : ""}</section>
       <section class="karte"><h3>⚡ Nächste Schritte</h3>${ablaufBox(l)}${schritte}
         <div class="knoepfe unten">${!FERTIG.includes(r.status) ? `<button type="button" class="knopf" data-status="${rep ? "ausgegeben" : "erledigt"}">✅ ${rep ? "Abgeschlossen" : "Erledigt"}</button>` : ""}${r.status !== "abgelehnt" ? `<button type="button" class="knopf gefahr" data-status="abgelehnt">⛔ Abgelehnt</button>` : ""}
