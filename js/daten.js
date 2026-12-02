@@ -5,9 +5,10 @@
 //  Nichts wird ins Internet geschickt. Sicherung: Einstellungen → Daten speichern / laden.
 // =====================================================
 
-const VERSION = "4.8";
+const VERSION = "4.9";
 // Versions-Verlauf (Klick auf die Version im Kopf) – neueste zuerst, bei jeder neuen Version oben ergänzen
 const VERLAUF = [
+  ["4.9", "Versand wählbar: Paket oder Euro-Palette (alle Gewichtsangaben entfernt)"],
   ["4.8", "Gewicht je Artikel, Gesamtgewicht automatisch, über 20 kg Euro-Palette statt Paket"],
   ["4.7", "E-Mail-Adresse, Betreff und Text einzeln kopieren (statt „E-Mail in Outlook öffnen“)"],
   ["4.6", "Klick auf die Version zeigt den Versions-Verlauf"],
@@ -81,8 +82,8 @@ const istOffen = r => !FERTIG.includes(r.status);
 const PLATZHALTER = [
   ["{nummer}", "Retouren- bzw. Reparaturnummer"], ["{datum}", "Datum der Reklamation"], ["{kundennummer}", "Unsere Kundennummer beim Lieferanten"],
   ["{anrede}", "Anrede (Sehr geehrte Frau …/Herr … oder Damen und Herren)"], ["{positionen}", "Liste aller Artikel mit Menge"],
-  ["{lieferschein}", "Lieferschein-/Rechnungsnummer"], ["{fehler}", "Fehlerbeschreibung"], ["{versand}", "Paket(e) bis 20 kg, darüber 1 Euro-Palette"], ["{pakete}", "Anzahl Pakete"],
-  ["{gewicht}", "Gesamtgewicht in kg"], ["{abholhinweis}", "Abholzeiten / Hinweise"],
+  ["{lieferschein}", "Lieferschein-/Rechnungsnummer"], ["{fehler}", "Fehlerbeschreibung"], ["{versand}", "Anzahl und Versandart, z. B. 2 Pakete oder 1 Euro-Palette"], ["{pakete}", "Anzahl (Pakete/Paletten)"],
+  ["{abholhinweis}", "Abholzeiten / Hinweise"],
   ["{geraet}", "Reparatur: Gerätebezeichnung"], ["{artikelnummer}", "Reparatur: Fawis-Nummer"], ["{lieferantenartikelnr}", "Reparatur: Artikelnummer des Lieferanten"],
   ["{ean}", "Reparatur: EAN"], ["{seriennummer}", "Reparatur: Seriennummer"], ["{kaufdatum}", "Reparatur: Kaufdatum"],
   ["{zubehoer}", "Reparatur: mitgegebenes Zubehör"], ["{kundenname}", "Name des Kunden (nur wenn du ihn mitschicken willst)"],
@@ -104,7 +105,7 @@ Artikel:
 Fehlerbeschreibung:
 {fehler}
 
-Die Ware steht bei uns zur Abholung bereit ({versand}, Gesamtgewicht ca. {gewicht} kg).
+Die Ware steht bei uns zur Abholung bereit ({versand}).
 {abholhinweis}
 
 Bitte bestätigen Sie uns die Reklamation und teilen Sie uns den Abholtermin mit.
@@ -130,7 +131,7 @@ Mitgegebenes Zubehör: {zubehoer}
 Fehlerbeschreibung:
 {fehler}
 
-Das Gerät steht bei uns zur Abholung bereit ({versand}, Gesamtgewicht ca. {gewicht} kg).
+Das Gerät steht bei uns zur Abholung bereit ({versand}).
 {abholhinweis}
 
 Falls die Reparatur kostenpflichtig ist, senden Sie uns bitte vorher einen Kostenvoranschlag.
@@ -150,8 +151,8 @@ let stand = leererStand();
 const standAus = d => {
   const s = { ...leererStand(), ...d, einstellungen: { ...leererStand().einstellungen, ...(d.einstellungen || {}) } };
   for (const l of s.lieferanten) if (l.betreff === ALTER_BETREFF) l.betreff = STANDARD_BETREFF;   // gespeicherter alter Standard -> neuer (eigene Betreffe bleiben)
-  // gespeicherte Vorlagen: Paket-Angabe -> Paket oder Euro-Palette (ab 4.8)
-  for (const l of s.lieferanten) for (const k of ["vorlage", "vorlageReparatur"]) if (l[k]) l[k] = l[k].replace("({pakete} Paket(e), ca. {gewicht} kg)", "({versand}, Gesamtgewicht ca. {gewicht} kg)");
+  // gespeicherte Vorlagen: Paket-Angabe -> Paket oder Euro-Palette, Gewicht entfällt (ab 4.9)
+  for (const l of s.lieferanten) for (const k of ["vorlage", "vorlageReparatur"]) if (l[k]) l[k] = l[k].replace(/,?[ \t]*(Gesamtgewicht|Gewicht)?:?[ \t]*(ca\.)?[ \t]*\{gewicht\}([ \t]*kg)?/g, "").replace("({pakete} Paket(e))", "({versand})");
   return s;
 };
 function lade() {
