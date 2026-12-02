@@ -31,6 +31,10 @@ main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; }
   font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-decoration: none; }
 .knopf:hover { border-color: #c8ccd2; background: #fafafa; }
 .knopf.haupt { background: var(--rot); border-color: var(--rot); color: #fff; } .knopf.haupt:hover { background: var(--rot-dunkel); }
+.kopierReihe { display: flex; gap: 8px; } .kopierReihe .knopf { flex: 1; justify-content: center; white-space: nowrap; padding: 9px 8px; }
+@media (max-width: 1250px) { .kopierReihe { gap: 6px; } .kopierReihe .knopf { padding: 9px 4px; font-size: 0.8rem; gap: 3px; } }
+@media (max-width: 700px) { .kopierReihe { flex-wrap: wrap; } }
+.kopierReihe .benutzt, .kopierReihe .benutzt:hover { background: #e5e7eb; border-color: #d1d5db; color: #4b5563; }
 /* ----- Verschlüsselung / Sperre ----- */
 body.gesperrt .kopf, body.gesperrt main, body.gesperrt .fuss { display: none; }
 [hidden] { display: none !important; }

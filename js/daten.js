@@ -5,9 +5,10 @@
 //  Nichts wird ins Internet geschickt. Sicherung: Einstellungen → Daten speichern / laden.
 // =====================================================
 
-const VERSION = "5.0";
+const VERSION = "5.1";
 // Versions-Verlauf (Klick auf die Version im Kopf) – neueste zuerst, bei jeder neuen Version oben ergänzen
 const VERLAUF = [
+  ["5.1", "Kopier-Knöpfe in einer Reihe: rot, nach dem Kopieren grau"],
   ["5.0", "Knopf „Anzeigen“ neben der Fawis öffnet die Artikelseite im Online-Shop"],
   ["4.9", "Versand wählbar: Paket oder Euro-Palette (alle Gewichtsangaben entfernt)"],
   ["4.8", "Gewicht je Artikel, Gesamtgewicht automatisch, über 20 kg Euro-Palette statt Paket"],

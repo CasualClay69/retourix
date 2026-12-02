@@ -268,7 +268,7 @@ function portalAngaben(r) {
   return z.filter(([, w]) => w);
 }
 async function kopiere(text, was) {
-  try { await navigator.clipboard.writeText(text); meldung(`📋 ${was} kopiert`); } catch (e) { meldung("Kopieren ging nicht – markiere den Text in der Vorschau.", "fehler"); }
+  try { await navigator.clipboard.writeText(text); meldung(`📋 ${was} kopiert`); return true; } catch (e) { meldung("Kopieren ging nicht – markiere den Text in der Vorschau.", "fehler"); return false; }
 }
 
 // ===================== DETAIL =====================
@@ -290,7 +290,7 @@ function schrittInhalt(id, r, m) {
           ${l.portalKennwort ? `<span>🔑 <b id="kwAnzeige">••••••••</b> <button type="button" class="knopf klein" id="kwAnsehen" title="Kennwort zeigen">👁️</button><button type="button" class="knopf klein" id="kwKopieren" title="Kennwort kopieren">📋</button></span>` : ""}</div>` : ""}
         <div class="zeile"><label>Vorgangsnr. im Portal <input id="portalNr" value="${esc(r.portalNr || "")}" placeholder="falls das Portal eine vergibt"></label><button type="button" class="knopf klein" id="portalNrSpeichern">💾</button></div>
         ${markieren}` };
-      return { titel: "Beim Lieferanten melden", html: `<div class="knoepfe">${m.an ? `<button type="button" class="knopf" id="adresseKopieren">📋 E-Mail-Adresse kopieren</button>` : ""}<button type="button" class="knopf" id="betreffKopieren">📋 Betreff kopieren</button><button type="button" class="knopf" id="textKopieren">📋 Text kopieren</button></div>
+      return { titel: "Beim Lieferanten melden", html: `<div class="kopierReihe">${[["adresse", "Adresse"], ["betreff", "Betreff"], ["text", "Text"]].filter(([k]) => k !== "adresse" || m.an).map(([k, name]) => `<button type="button" class="knopf haupt ${r.kopiert?.includes(k) ? "benutzt" : ""}" id="${k}Kopieren">📋 ${name} kopieren</button>`).join("")}</div>
         ${m.an ? `<small>An: ${esc(m.an)}</small>` : `<small class="warn">⚠️ Beim Lieferanten ist keine E-Mail-Adresse eingetragen.</small>`}
         ${markieren}` };
     }
@@ -354,9 +354,14 @@ function zeichneDetail() {
       <button type="button" class="knopf gefahr klein" id="loeschen">🗑️ Löschen</button></section>`;
   $("zurueck").addEventListener("click", () => zeige("uebersicht"));
   $("bearbeiten").addEventListener("click", () => zeige("bearbeiten", r.id));
-  $("adresseKopieren")?.addEventListener("click", () => kopiere(m.an, "E-Mail-Adresse"));
-  $("betreffKopieren")?.addEventListener("click", () => kopiere(m.betreff, "Betreff"));
-  $("textKopieren")?.addEventListener("click", () => kopiere(m.text, "Text der E-Mail"));
+  // rot = noch nicht kopiert, grau = schon kopiert (bleibt je Vorgang gemerkt, Knopf geht weiter)
+  for (const [k, text, was] of [["adresse", m.an, "E-Mail-Adresse"], ["betreff", m.betreff, "Betreff"], ["text", m.text, "Text der E-Mail"]]) {
+    const b = $(`${k}Kopieren`);
+    b?.addEventListener("click", async () => {
+      if (!await kopiere(text, was) || r.kopiert?.includes(k)) return;
+      r.kopiert = [...(r.kopiert || []), k]; speichere(); b.classList.add("benutzt");
+    });
+  }
   const angaben = portalAngaben(r);
   if (l) {
     $("benutzerKopieren")?.addEventListener("click", () => kopiere(l.portalBenutzer, "Benutzer"));
