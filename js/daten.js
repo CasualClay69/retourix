@@ -5,9 +5,10 @@
 //  Nichts wird ins Internet geschickt. Sicherung: Einstellungen → Daten speichern / laden.
 // =====================================================
 
-const VERSION = "4.9";
+const VERSION = "5.0";
 // Versions-Verlauf (Klick auf die Version im Kopf) – neueste zuerst, bei jeder neuen Version oben ergänzen
 const VERLAUF = [
+  ["5.0", "Knopf „Anzeigen“ neben der Fawis öffnet die Artikelseite im Online-Shop"],
   ["4.9", "Versand wählbar: Paket oder Euro-Palette (alle Gewichtsangaben entfernt)"],
   ["4.8", "Gewicht je Artikel, Gesamtgewicht automatisch, über 20 kg Euro-Palette statt Paket"],
   ["4.7", "E-Mail-Adresse, Betreff und Text einzeln kopieren (statt „E-Mail in Outlook öffnen“)"],
@@ -142,7 +143,7 @@ Mit freundlichen Grüßen`;
 function leererStand() {
   return {
     version: 1, zaehler: {},   // Jahr -> laufende Nummer
-    einstellungen: { abholhinweis: "", erinnerungTage: 7, reparaturTage: 21 },
+    einstellungen: { abholhinweis: "", artikelLink: "", erinnerungTage: 7, reparaturTage: 21 },
     lieferanten: [], reklamationen: [],
   };
 }

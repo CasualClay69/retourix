@@ -104,7 +104,7 @@ textarea { resize: vertical; } input:focus, select:focus, textarea:focus { outli
 .formular label { display: grid; gap: 4px; font-weight: 600; font-size: 0.9rem; } .formular label small { font-weight: 400; color: var(--grau); }
 .formular .breit { grid-column: 1 / -1; }
 .position { display: grid; grid-template-columns: 1fr 2fr 90px 36px; grid-template-areas: "nr bez menge weg" "lief ean . ."; gap: 8px; margin: 6px 0 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--rand); }
-.position .pArtnr { grid-area: nr; } .position .pBez { grid-area: bez; } .position .pMenge { grid-area: menge; } .position .weg { grid-area: weg; }
+.position .fawisZeile { grid-area: nr; min-width: 0; } .position .pBez { grid-area: bez; } .position .pMenge { grid-area: menge; } .position .weg { grid-area: weg; }
 .position .pLiefNr { grid-area: lief; } .position .pEan { grid-area: ean; }
 @media (max-width: 700px) { .position { grid-template-columns: 1fr 1fr 70px 36px; grid-template-areas: "bez bez bez weg" "nr nr menge menge" "lief lief ean ean"; } }
 .position .weg { border: 1px solid var(--rand); border-radius: 8px; background: #fff; cursor: pointer; color: #b91c1c; }

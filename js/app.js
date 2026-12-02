@@ -105,8 +105,26 @@ function zeichneUebersicht() {
 }
 
 // ===================== NEU / BEARBEITEN =====================
+// Artikelseite zur Fawis: die Adresse des Online-Shops steht nur in den Einstellungen (nicht im Programm)
+function artikelLinkAus(text) {
+  let t = (text || "").trim();
+  if (!t) return "";
+  if (!/^https?:\/\//i.test(t)) t = `https://${t}`;
+  return t.includes("{fawis}") ? t : `${t.replace(/\/+$/, "")}/p/x/{fawis}`;
+}
+function zeigeArtikel(feld) {
+  const nr = feld.value.replace(/\D/g, "");
+  if (!nr) { meldung("Bitte zuerst die Fawis eintragen"); return feld.focus(); }
+  const e = stand.einstellungen;
+  if (!e.artikelLink) {
+    e.artikelLink = artikelLinkAus(prompt("Einmalig: Adresse des Online-Shops eingeben (z. B. mein-shop.de). Sie wird nur auf diesem Gerät gespeichert."));
+    if (!e.artikelLink) return;
+    speichere();
+  }
+  window.open(e.artikelLink.replace("{fawis}", nr), "_blank", "noopener,noreferrer");
+}
 function positionZeile(p = {}) {
-  return `<div class="position"><input class="pArtnr" placeholder="Fawis" value="${esc(p.artikelnummer)}" inputmode="numeric" autocomplete="off">
+  return `<div class="position"><span class="repNrZeile fawisZeile"><input class="pArtnr" placeholder="Fawis" value="${esc(p.artikelnummer)}" inputmode="numeric" autocomplete="off"><button type="button" class="knopf zeigArtikel" title="Artikelseite öffnen" aria-label="Artikelseite öffnen">🔎 Anzeigen</button></span>
     <input class="pBez" placeholder="Bezeichnung" value="${esc(p.bezeichnung)}"><input class="pMenge" type="number" min="1" step="1" placeholder="Menge" value="${esc(p.menge || 1)}">
     <button type="button" class="weg" title="Zeile entfernen">✕</button>
     <input class="pLiefNr" placeholder="Artikelnummer Lieferant" value="${esc(p.lieferantNr)}" autocomplete="off"><input class="pEan" placeholder="EAN" value="${esc(p.ean)}" inputmode="numeric" autocomplete="off"></div>`;
@@ -132,7 +150,7 @@ function zeichneFormular(id) {
           <label>Lieferschein / Rechnung<input name="lieferschein" value="${esc(r?.lieferschein)}" placeholder="z. B. LS 4711"></label>`}
       ${rep ? (g => `<fieldset class="breit kundeBox geraetBox"><legend>🔧 Gerät</legend>
           <label class="ganz">Bezeichnung<input name="gBez" value="${esc(g.bezeichnung)}" placeholder="z. B. Akku-Bohrschrauber 18 V"></label>
-          <label>Fawis<input name="gArtnr" value="${esc(g.artikelnummer)}" inputmode="numeric" autocomplete="off"></label>
+          <label>Fawis<span class="repNrZeile fawisZeile"><input name="gArtnr" value="${esc(g.artikelnummer)}" inputmode="numeric" autocomplete="off"><button type="button" class="knopf zeigArtikel" title="Artikelseite öffnen" aria-label="Artikelseite öffnen">🔎 Anzeigen</button></span></label>
           <label><span>Ihre Artikelnummer <small>(Lieferant)</small></span><input name="gLiefNr" value="${esc(g.lieferantNr)}" autocomplete="off"></label>
           <label>EAN<input name="gEan" value="${esc(g.ean)}" inputmode="numeric" autocomplete="off" placeholder="13-stellig"></label>
         </fieldset>`)(r?.positionen?.[0] || {})
@@ -164,6 +182,7 @@ function zeichneFormular(id) {
     e.target.value = teile.join("-") + (e.inputType !== "deleteContentBackward" && [4, 10, 14].includes(z.length) ? "-" : "");
   });
   pos?.addEventListener("click", e => { if (e.target.classList.contains("weg") && pos.children.length > 1) e.target.closest(".position").remove(); });
+  $("form").addEventListener("click", e => { const b = e.target.closest(".zeigArtikel"); if (b) zeigeArtikel(b.parentElement.querySelector("input")); });
   $("abbrechen").addEventListener("click", () => (r ? zeige("detail", r.id) : zeige("uebersicht")));
   $("form").addEventListener("submit", e => {
     e.preventDefault();
@@ -463,6 +482,7 @@ function zeichneEinstellungen() {
   $("inhalt").innerHTML = `<h2>⚙️ Einstellungen</h2>
     <form id="eForm" class="formular karte">
       <label class="breit">Abholzeiten / Hinweis (Standard)<input name="abholhinweis" value="${esc(e.abholhinweis)}" placeholder="z. B. Abholung Mo–Fr 7–15 Uhr an Tor 3"></label>
+      <label class="breit"><span>Online-Shop für den Knopf „Anzeigen“ neben der Fawis <small>(Adresse)</small></span><input name="artikelLink" value="${esc(e.artikelLink)}" placeholder="z. B. mein-shop.de" autocomplete="off"></label>
       <label>Erinnern, wenn der Lieferant nach … Tagen nicht antwortet<input name="erinnerungTage" type="number" min="1" value="${esc(e.erinnerungTage)}"></label>
       <label>Erinnern, wenn eine Reparatur länger als … Tage dauert<input name="reparaturTage" type="number" min="1" value="${esc(e.reparaturTage)}"></label>
       <div class="breit knoepfe"><button type="submit" class="knopf haupt">💾 Speichern</button></div>
@@ -511,7 +531,7 @@ function zeichneEinstellungen() {
   $("eForm").addEventListener("submit", ev => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.target).entries());
-    Object.assign(stand.einstellungen, f, { erinnerungTage: Number(f.erinnerungTage) || 7, reparaturTage: Number(f.reparaturTage) || 21 });
+    Object.assign(stand.einstellungen, f, { artikelLink: artikelLinkAus(f.artikelLink), erinnerungTage: Number(f.erinnerungTage) || 7, reparaturTage: Number(f.reparaturTage) || 21 });
     speichere(); meldung("💾 Einstellungen gespeichert"); zeichne();
   });
   $("aktualisieren").addEventListener("click", aktualisiere);
