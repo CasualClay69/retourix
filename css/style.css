@@ -45,6 +45,11 @@ body.gesperrt .kopf, body.gesperrt main, body.gesperrt .fuss { display: none; }
 .kwForm .knopf { justify-self: start; } #kryptoKarte details { margin-top: 10px; } .kryptoAn { background: #ecfdf5; border-radius: 8px; padding: 10px; }
 .dialogHinter { position: fixed; inset: 0; z-index: 40; background: rgba(17, 24, 39, .45); display: grid; place-items: center; padding: 16px; }
 .dialog { width: min(420px, 100%); display: grid; gap: 10px; margin: 0; } .dialog h3, .dialog p { margin: 0; }
+button.version { font-family: inherit; line-height: inherit; cursor: pointer; } button.version:hover { border-color: var(--rot); color: var(--rot-dunkel); }
+.verlaufDialog { display: none; margin: auto; color: var(--text); max-height: 85dvh; grid-template-rows: auto minmax(0, 1fr) auto; padding: 18px; } .verlaufDialog[open] { display: grid; }
+.verlaufDialog::backdrop { background: rgba(17, 24, 39, .45); }
+.verlaufListe { list-style: none; margin: 0; padding: 0; overflow-y: auto; } .verlaufListe li { display: grid; grid-template-columns: 3.2em 1fr; gap: 8px; padding: 8px; border-bottom: 1px solid var(--rand); overflow-wrap: anywhere; }
+.verlaufListe li.jetzt { background: #fde8eb; border-radius: 8px; } .verlaufListe b { color: var(--rot-dunkel); }
 .hinweisBox.sicherungHinweis { background: #fefce8; border-color: #fde68a; }
 .filter.zeitraum { flex-wrap: wrap; margin-bottom: 6px; display: inline-flex; } .auswKacheln .kachel b { font-size: 1.15rem; }
 .gefahrZone { border-color: #fecaca; background: #fffafa; }

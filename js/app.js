@@ -615,6 +615,18 @@ function kennwortAbfrage(titel, text) {
     box.querySelector("[data-abbrechen]").addEventListener("click", () => fertig(null));
   });
 }
+// Versions-Verlauf: Klick auf die Version im Kopf. Schließen mit Knopf, Esc oder Klick daneben
+function zeigeVerlauf() {
+  const d = document.createElement("dialog"); d.className = "dialog karte verlaufDialog"; d.setAttribute("aria-labelledby", "verlaufTitel");
+  d.innerHTML = `<h3 id="verlaufTitel">Versions-Verlauf</h3>
+    <ul class="verlaufListe" tabindex="0">${VERLAUF.map(([v, text]) => `<li${v === VERSION ? ' class="jetzt"' : ""}><b>v${v}</b><span>${esc(text)}${v === VERSION ? " <small>(diese Version)</small>" : ""}</span></li>`).join("")}</ul>
+    <div class="knoepfe"><button type="button" class="knopf haupt" data-zu>Schließen</button></div>`;
+  document.body.append(d);
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-zu]")) d.close(); });
+  d.showModal();
+  d.querySelector("[data-zu]").focus({ preventScroll: true });
+}
 function zeigeSperre() {
   document.body.classList.add("gesperrt");
   const s = $("sperre"); s.hidden = false;
@@ -657,6 +669,7 @@ function start() {
   document.title = `Retourix ${VERSION}`;
   const fav = document.createElement("link"); fav.rel = "icon"; fav.href = "data:image/svg+xml," + encodeURIComponent(LOGO_SVG.replace('class="logo" ', 'xmlns="http://www.w3.org/2000/svg" ')); document.head.append(fav);
   for (const b of document.querySelectorAll("#reiter button")) b.addEventListener("click", () => { bearbeiteLieferant = null; if (b.dataset.seite === "neu") neueArt = "artikel"; zeige(b.dataset.seite); });
+  $("version").addEventListener("click", zeigeVerlauf);
   $("sperrKnopf").addEventListener("click", sperren);
   if (tresorVorhanden()) zeigeSperre();   // verschlüsselt -> erst Kennwort
   else { lade(); losGehts(); }
